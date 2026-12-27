@@ -196,7 +196,7 @@ button{cursor:pointer}
     </div>
     <div class="lock-error" id="lockError" role="alert"></div>
     <button type="button" class="btn btn-primary" id="btnUnlock" style="width:100%;justify-content:center;min-height:46px">解锁进入</button>
-    <p class="lock-note" id="lockNote">数据以 AES-256-GCM 加密保存在当前浏览器，可导出加密备份迁移到其他设备。</p>
+    <p class="lock-note" id="lockNote">数据以 AES-256-GCM 加密存储，密码不会保存在服务器上。</p>
   </div>
 </section>
 
@@ -330,9 +330,10 @@ button{cursor:pointer}
         <label for="newPwd">新密码（至少 4 位）</label>
         <input id="newPwd" type="password" autocomplete="new-password" minlength="4">
       </div>
-      <div class="inline-hint">修改后所有设备都需要使用新密码解锁，旧密码立即失效。</div>
+      <div class="inline-hint">修改后其他设备需重新输入新密码解锁，本设备会自动保持解锁状态。</div>
     </div>
     <div class="dialog-foot">
+      <button type="button" class="btn" id="btnForget" title="清除本机记住的解锁状态">清除本机记住</button>
       <button type="button" class="btn" data-close="pwdModal">取消</button>
       <button type="button" class="btn btn-primary" id="btnSavePwd">保存新密码</button>
     </div>
@@ -375,9 +376,12 @@ button{cursor:pointer}
 <script>
 (function(){
   "use strict";
-  var MODE = "static"; // server = 免登录云端加密版；static = GitHub Pages 静态加密版
+  var MODE = "server"; // GitHub Pages 前端 + 在线加密后端（跨域动态同步）
+  var REMOTE_BASE = "https://a53ea9ecc25bc885a.app.workbuddy.host";
+  var SHARECODE = "FYQO6K6QWN";
   var STATIC_KEY = "collect_vault_static_v1";
   var TOKEN_KEY = "collect_vault_token_v1";
+  var SESSION_KEY = "collect_vault_session_v1";
   var HTTPS = "https:" + "/" + "/", HTTP = "http:" + "/" + "/";
   var PALETTE = [
     {bg:"#eef2ff",fg:"#4338ca",dot:"#6366f1"},
@@ -405,10 +409,10 @@ button{cursor:pointer}
     updatedAt:0
   };
   var S = {
-    token:"", salt:"", verifier:"", key:null,
+    token:"", salt:"", verifier:"", key:null, keyBits:null,
     data:{categories:[],links:[],updatedAt:0},
     activeCat:"全部", keyword:"", editingId:null, deletingId:null, deletingCat:null,
-    initialized:false, setup:false, syncTimer:null, saving:false
+    initialized:false, setup:false, syncTimer:null, saving:false, serverUpdatedAt:0
   };
   var $ = function(id){ return document.getElementById(id); };
   var toastTimer;
@@ -453,7 +457,7 @@ button{cursor:pointer}
     }, baseKey, 256);
     var verifierBuf = await crypto.subtle.digest("SHA-256", bits);
     var aesKey = await crypto.subtle.importKey("raw", bits, {name:"AES-GCM"}, false, ["encrypt","decrypt"]);
-    return { aesKey:aesKey, verifier:toHex(verifierBuf) };
+    return { aesKey:aesKey, verifier:toHex(verifierBuf), bits:bits };
   }
   async function encryptJSON(key, obj){
     var iv = crypto.getRandomValues(new Uint8Array(12));
@@ -479,6 +483,40 @@ button{cursor:pointer}
   }
   function staticVault(){ return JSON.parse(localStorage.getItem(STATIC_KEY) || "null"); }
   function saveStaticVault(v){ localStorage.setItem(STATIC_KEY, JSON.stringify(v)); }
+  function bytesToB64(buf){
+    var bytes = new Uint8Array(buf), s = "";
+    for (var i=0;i<bytes.length;i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s);
+  }
+  function b64ToBytes(str){
+    var s = atob(str), out = new Uint8Array(s.length);
+    for (var i=0;i<s.length;i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+  function saveSession(){
+    if (MODE !== "server" || !S.token || !S.keyBits) return;
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        token:S.token, salt:S.salt, verifier:S.verifier,
+        key:bytesToB64(S.keyBits), serverUpdatedAt:S.serverUpdatedAt
+      }));
+    } catch(e){}
+  }
+  function loadSession(){
+    try {
+      var v = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+      if (v && typeof v.token === "string" && typeof v.key === "string"
+          && /^[0-9a-f]{32}$/i.test(v.salt || "") && /^[0-9a-f]{64}$/i.test(v.verifier || "")) return v;
+    } catch(e){}
+    return null;
+  }
+  function clearSession(){
+    try {
+      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+    } catch(e){}
+    S.token = ""; S.key = null; S.keyBits = null; S.serverUpdatedAt = 0;
+  }
 
   async function api(path, method, body, auth){
     var headers = {"Content-Type":"application/json"};
@@ -486,7 +524,8 @@ button{cursor:pointer}
       headers["X-Vault-Token"] = S.token;
       headers["Authorization"] = "Bearer " + S.token;
     }
-    var resp = await fetch(path, {
+    var url = REMOTE_BASE + path + (path.indexOf("?") === -1 ? "?" : "&") + "sharecode=" + encodeURIComponent(SHARECODE);
+    var resp = await fetch(url, {
       method:method || "GET",
       headers:headers,
       body:body ? JSON.stringify(body) : undefined,
@@ -512,8 +551,12 @@ button{cursor:pointer}
     $("lockPwd").value = ""; $("lockPwd2").value = "";
     setTimeout(function(){ $("lockPwd").focus(); }, 30);
   }
-  function showApp(data){
+  function showApp(data, serverUpdatedAt){
     S.data = normalize(data);
+    if (MODE === "server" && typeof serverUpdatedAt === "number"){
+      S.serverUpdatedAt = serverUpdatedAt;
+      S.data.updatedAt = serverUpdatedAt;
+    }
     $("lockScreen").hidden = true;
     $("appScreen").hidden = false;
     render();
@@ -547,12 +590,12 @@ button{cursor:pointer}
         if (MODE === "server"){
           var init = await api("/api/init", "POST", {salt:salt, verifier:material.verifier, enc:enc});
           S.token = init.token;
-          try { sessionStorage.setItem(TOKEN_KEY, S.token); } catch(e){}
-          S.salt = salt; S.verifier = material.verifier; S.key = material.aesKey;
-          showApp(SEED);
+          S.salt = salt; S.verifier = material.verifier; S.key = material.aesKey; S.keyBits = material.bits;
+          showApp(SEED, init.updatedAt || Date.now());
+          saveSession();
         } else {
           saveStaticVault({version:2, salt:salt, verifier:material.verifier, enc:enc, updatedAt:Date.now()});
-          S.salt = salt; S.verifier = material.verifier; S.key = material.aesKey;
+          S.salt = salt; S.verifier = material.verifier; S.key = material.aesKey; S.keyBits = material.bits;
           showApp(SEED);
         }
         toast("已创建加密收藏夹，初始内容已载入");
@@ -563,18 +606,18 @@ button{cursor:pointer}
           material = await deriveMaterial(pwd, salt);
           var res = await api("/api/unlock", "POST", {verifier:material.verifier});
           S.token = res.token;
-          try { sessionStorage.setItem(TOKEN_KEY, S.token); } catch(e){}
           var remote = await api("/api/data", "GET", null, true);
           enc = remote.enc;
-          S.salt = salt; S.verifier = material.verifier; S.key = material.aesKey;
-          showApp(await decryptJSON(S.key, enc));
+          S.salt = salt; S.verifier = material.verifier; S.key = material.aesKey; S.keyBits = material.bits;
+          showApp(await decryptJSON(S.key, enc), remote.updatedAt);
+          saveSession();
         } else {
           var v = staticVault();
           if (!v){ showLock(true); return; }
           salt = v.salt;
           material = await deriveMaterial(pwd, salt);
           if (material.verifier !== v.verifier) throw new Error("密码不正确");
-          S.salt = salt; S.verifier = material.verifier; S.key = material.aesKey;
+          S.salt = salt; S.verifier = material.verifier; S.key = material.aesKey; S.keyBits = material.bits;
           showApp(await decryptJSON(S.key, v.enc));
         }
       }
@@ -597,7 +640,9 @@ button{cursor:pointer}
       var enc = await encryptJSON(S.key, S.data);
       if (MODE === "server"){
         var res = await api("/api/data", "PUT", {enc:enc}, true);
+        S.serverUpdatedAt = res.updatedAt;
         S.data.updatedAt = res.updatedAt;
+        saveSession();
       } else {
         S.data.updatedAt = Date.now();
         saveStaticVault({version:2, salt:S.salt, verifier:S.verifier, enc:enc, updatedAt:S.data.updatedAt});
@@ -620,8 +665,11 @@ button{cursor:pointer}
       if (MODE !== "server" || !S.token || S.saving || anyModalOpen()) return;
       try {
         var remote = await api("/api/data", "GET", null, true);
-        if (remote.updatedAt !== S.data.updatedAt){
+        if (remote.updatedAt !== S.serverUpdatedAt){
           S.data = normalize(await decryptJSON(S.key, remote.enc));
+          S.serverUpdatedAt = remote.updatedAt;
+          S.data.updatedAt = remote.updatedAt;
+          saveSession();
           render();
           toast("已同步其他设备的最新更改");
         }
@@ -922,19 +970,30 @@ button{cursor:pointer}
       if (check.verifier !== S.verifier) throw new Error("当前密码不正确");
       var newSalt = randomHex(16);
       var material = await deriveMaterial(newPwd, newSalt);
-      var enc = await encryptJSON(S.key, S.data);
+      var enc = await encryptJSON(material.aesKey, S.data);
+      var res = null;
       if (MODE === "server"){
         var res = await api("/api/change-password", "POST", {salt:newSalt, verifier:material.verifier, enc:enc}, true);
         S.token = res.token;
-        try { sessionStorage.setItem(TOKEN_KEY, S.token); } catch(e){}
       } else {
         saveStaticVault({version:2, salt:newSalt, verifier:material.verifier, enc:enc, updatedAt:Date.now()});
       }
-      S.salt = newSalt; S.verifier = material.verifier;
+      S.salt = newSalt; S.verifier = material.verifier; S.key = material.aesKey; S.keyBits = material.bits;
+      S.serverUpdatedAt = res ? res.updatedAt : Date.now();
+      S.data.updatedAt = S.serverUpdatedAt;
+      saveSession();
       closeModal("pwdModal");
       toast("密码已修改，请记住新密码");
     } catch (e){ toast(e.message || "修改失败", "err"); }
     finally { btn.disabled = false; btn.textContent = "保存新密码"; }
+  });
+  $("btnForget").addEventListener("click", function(){
+    clearSession();
+    closeModal("pwdModal");
+    if (S.syncTimer){ clearInterval(S.syncTimer); S.syncTimer = null; }
+    if (MODE === "server") showLock(false, "已清除本机记住的密码，请输入密码重新解锁");
+    else showLock(!staticVault(), "已清除本机记住的密码");
+    toast("本机解锁状态已清除", "warn");
   });
 
   $("btnBackup").addEventListener("click", function(){ openModal("backupModal"); });
@@ -958,19 +1017,31 @@ button{cursor:pointer}
       if (!v || !/^[0-9a-f]{32}$/i.test(v.salt || "") || !/^[0-9a-f]{64}$/i.test(v.verifier || "")
           || !v.enc || !v.enc.iv || !v.enc.authTag || !v.enc.ciphertext) throw new Error("备份文件格式不正确");
       saveStaticVault(v);
-      closeModal("backupModal");
-      S.token = ""; S.key = null;
-      try { sessionStorage.removeItem(TOKEN_KEY); } catch(e){}
+      clearSession();
       showLock(false);
       toast("备份已导入，请输入原密码解锁");
     } catch (e){ toast("导入失败：" + (e.message || "文件格式错误"), "err"); }
     this.value = "";
   });
 
-  // 启动
+  // 启动：本机已记住解锁状态时自动恢复，无需重复输入密码
   async function boot(){
-    try { S.token = sessionStorage.getItem(TOKEN_KEY) || ""; } catch(e){ S.token = ""; }
     if (MODE === "server"){
+      var sess = loadSession();
+      if (sess){
+        try {
+          if (!window.isSecureContext || !crypto || !crypto.subtle) throw new Error("需要 HTTPS 环境");
+          S.token = sess.token;
+          var keyBits = b64ToBytes(sess.key);
+          var key = await crypto.subtle.importKey("raw", keyBits, {name:"AES-GCM"}, false, ["encrypt","decrypt"]);
+          var remote = await api("/api/data", "GET", null, true);
+          var plain = await decryptJSON(key, remote.enc);
+          S.salt = sess.salt; S.verifier = sess.verifier; S.key = key; S.keyBits = keyBits;
+          showApp(plain, remote.updatedAt);
+          saveSession();
+          return;
+        } catch (e){ clearSession(); }
+      }
       try {
         var st = await api("/api/status");
         S.initialized = !!st.initialized;
