@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Favorites</title>
+<style>
+:root{
+  --bg:#f4f6fb;--card:#fff;--ink:#1e2433;--muted:#717b90;--line:#e6eaf2;
+  --brand:#4f46e5;--brand2:#7c3aed;--shadow:0 6px 24px rgba(30,41,72,.06);
+  --shadow-hover:0 16px 38px rgba(49,46,129,.13);--radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased}
+img,svg{max-width:100%}
+button,input,textarea,select{font:inherit;font-size:16px}
+button{cursor:pointer}
+[hidden]{display:none !important}
+.lock-page{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:radial-gradient(circle at 20% 15%,#e0e7ff 0%,transparent 42%),
+             radial-gradient(circle at 82% 85%,#ede9fe 0%,transparent 45%),var(--bg)}
+.lock-card{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:34px 30px 28px;
+  box-shadow:0 20px 60px rgba(49,46,129,.12);border:1px solid var(--line);text-align:center}
+.lock-icon{width:58px;height:58px;margin:0 auto 16px;border-radius:17px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+  box-shadow:0 10px 24px rgba(79,70,229,.28)}
+.lock-card h1{margin:0 0 8px;font-size:22px;font-weight:780;letter-spacing:-.4px}
+.lock-card .sub{margin:0 0 24px;font-size:13px;color:var(--muted);line-height:1.6}
+.lock-card .field{text-align:left}
+.lock-error{color:#be123c;font-size:13px;margin:10px 0 0;min-height:18px}
+.lock-note{margin:18px 0 0;font-size:12px;color:#94a3b8;line-height:1.6}
+.topbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:1240px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;
+  justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-icon{width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+  box-shadow:0 6px 16px rgba(79,70,229,.28)}
+.brand h1{margin:0;font-size:20px;letter-spacing:-.3px;font-weight:750}
+.brand p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.top-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.sync-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#0f766e;
+  background:#e7f8f4;border:1px solid #c6efe6;border-radius:999px;padding:6px 11px;white-space:nowrap}
+.sync-pill i{width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block}
+.sync-pill.busy{color:#b45309;background:#fef3c7;border-color:#fde68a}
+.sync-pill.busy i{background:#f59e0b}
+.btn{min-height:42px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--ink);
+  padding:0 14px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;
+  transition:transform .15s,box-shadow .15s,background .15s;white-space:nowrap}
+.btn:hover{background:#f8f9fd;transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent;
+  box-shadow:0 6px 16px rgba(79,70,229,.26)}
+.btn-primary:hover{background:linear-gradient(135deg,#4338ca,#6d28d9);box-shadow:0 8px 22px rgba(79,70,229,.34)}
+.btn-danger{background:#fff1f2;color:#e11d48;border-color:#fecdd3}
+.btn-danger:hover{background:#ffe4e6}
+.btn-sm{min-height:34px;padding:0 11px;font-size:13px;border-radius:9px}
+.btn[disabled]{opacity:.55;cursor:not-allowed;transform:none}
+.container{max-width:1240px;margin:0 auto;padding:26px 22px 64px}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:20px}
+.stats{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+.stat{display:flex;align-items:baseline;gap:6px}
+.stat strong{font-size:27px;font-weight:780;letter-spacing:-.8px;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));-webkit-background-clip:text;
+  background-clip:text;color:transparent}
+.stat span{font-size:13px;color:var(--muted)}
+.stat-divider{width:1px;height:26px;background:var(--line)}
+.search-wrap{position:relative;flex:1;min-width:240px;max-width:360px}
+.search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#9aa4b8;pointer-events:none}
+.search-wrap input{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;
+  padding:0 36px 0 40px;color:var(--ink);outline:none;box-shadow:var(--shadow)}
+.search-wrap input:focus{border-color:#a5b4fc;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+.search-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;
+  color:#9aa4b8;font-size:18px;width:30px;height:30px;border-radius:8px}
+.tabs{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 12px;margin-bottom:8px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);
+  background:#fff;color:#4b5568;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:7px;
+  transition:all .16s}
+.tab:hover{border-color:#c7d2fe;background:#f8f9ff}
+.tab.active{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent;
+  box-shadow:0 5px 14px rgba(79,70,229,.24)}
+.tab .count{font-size:12px;opacity:.72;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(278px,1fr));gap:20px}
+.card{background:var(--card);border:1px solid rgba(230,234,242,.9);border-radius:var(--radius);
+  overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;
+  transition:transform .2s,box-shadow .2s,border-color .2s}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover);border-color:#dfe3f5}
+.cover{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#e0e7ff,#f3e8ff);
+  overflow:hidden;display:block}
+.cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.card:hover .cover img{transform:scale(1.04)}
+.cover.noimg::after{content:"暂无封面";position:absolute;inset:0;display:grid;place-items:center;
+  color:#6d6bb8;font-size:13px;font-weight:600;letter-spacing:1px}
+.cover.noimg img{display:none}
+.badge{position:absolute;top:11px;left:11px;z-index:2;font-size:12px;font-weight:700;padding:5px 10px;
+  border-radius:999px;backdrop-filter:blur(8px);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.play-hint{position:absolute;right:11px;bottom:11px;width:34px;height:34px;border-radius:50%;
+  background:rgba(17,24,39,.62);color:#fff;display:grid;place-items:center;opacity:0;transform:translateY(4px);
+  transition:opacity .2s,transform .2s}
+.card:hover .play-hint{opacity:1;transform:translateY(0)}
+.card-body{padding:15px 16px 12px;flex:1;display:flex;flex-direction:column;gap:7px}
+.card-title{margin:0;font-size:15.5px;font-weight:700;line-height:1.45;color:var(--ink);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:45px}
+.card-title a{color:inherit;text-decoration:none}
+.card-title a:hover{color:var(--brand)}
+.card-meta{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.card-note{font-size:12.5px;color:#5c6478;line-height:1.5;background:#f7f8fc;border-radius:8px;
+  padding:7px 10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-foot{padding:10px 12px 12px;border-top:1px solid #f0f2f8;display:flex;align-items:center;gap:8px}
+.card-foot .open{flex:1;justify-content:center}
+.icon-btn{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:#fff;
+  color:#647084;display:grid;place-items:center;flex:none;transition:all .15s}
+.icon-btn:hover{background:#f3f4ff;color:var(--brand);border-color:#c7d2fe}
+.icon-btn.del:hover{background:#fff1f2;color:#e11d48;border-color:#fecdd3}
+.empty{text-align:center;padding:64px 20px;color:var(--muted);background:#fff;border-radius:var(--radius);
+  border:1px dashed var(--line);margin-top:6px}
+.empty svg{color:#a5b4fc;margin-bottom:10px}
+.empty h3{margin:0 0 6px;color:var(--ink);font-size:17px}
+.empty p{margin:0;font-size:13px}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(17,24,39,.45);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:18px}
+.dialog{width:100%;max-width:520px;max-height:90vh;overflow:auto;background:#fff;border-radius:18px;
+  box-shadow:0 24px 64px rgba(15,23,42,.24);animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.dialog-head{padding:20px 22px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dialog-head h2{margin:0;font-size:18px;font-weight:750}
+.close-x{width:34px;height:34px;border:0;border-radius:9px;background:#f3f4f8;color:#6b7280;font-size:20px;line-height:1}
+.close-x:hover{background:#e5e7f0}
+.dialog-body{padding:4px 22px 18px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:650;margin-bottom:6px;color:#374151}
+.field label .req{color:#e11d48}
+.field input,.field select,.field textarea{width:100%;min-height:42px;border:1px solid var(--line);
+  border-radius:10px;padding:9px 12px;background:#fff;color:var(--ink);outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#a5b4fc;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+.field textarea{min-height:70px;resize:vertical}
+.field-row{display:flex;gap:10px;align-items:center}
+.field-row input{flex:1}
+.inline-hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
+.cover-preview{margin-top:8px;border-radius:10px;overflow:hidden;aspect-ratio:16/9;background:#f0f2f8;
+  display:none;border:1px solid var(--line)}
+.cover-preview.show{display:block}
+.cover-preview img{width:100%;height:100%;object-fit:cover;display:block}
+.dialog-foot{padding:14px 22px 20px;display:flex;justify-content:flex-end;gap:10px;border-top:1px solid #f1f3f8}
+.cat-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.cat-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);
+  border-radius:11px;background:#fbfcff}
+.cat-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.cat-row input{flex:1;min-height:38px;border:1px solid transparent;background:transparent;border-radius:8px;
+  padding:4px 8px;font-size:14px;font-weight:600;color:var(--ink);min-width:0}
+.cat-row input:focus{background:#fff;border-color:#c7d2fe;outline:none}
+.cat-count{font-size:12px;color:var(--muted);white-space:nowrap}
+.cat-add{display:flex;gap:8px}
+.cat-add input{flex:1;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;outline:none}
+.cat-add input:focus{border-color:#a5b4fc;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+.confirm-text{font-size:14px;line-height:1.65;color:#4b5563;margin:0;padding:4px 0 8px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:90;background:#1e2433;
+  color:#fff;padding:11px 18px;border-radius:11px;font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,.22);
+  max-width:min(90vw,480px);text-align:center}
+.toast.warn{background:#b45309}
+.toast.err{background:#be123c}
+@media(max-width:640px){
+  .topbar-inner{padding:12px 14px}.container{padding:18px 14px 52px}
+  .brand h1{font-size:18px}.brand p{font-size:11px}
+  .top-actions{width:100%;justify-content:space-between}
+  .top-actions .btn{flex:1;justify-content:center}
+  .sync-pill{order:3;width:100%;justify-content:center}
+  .hero{gap:14px}.stats{gap:16px}.stat strong{font-size:23px}
+  .search-wrap{max-width:none;flex-basis:100%}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(100%,1fr));gap:14px}
+  .dialog-head,.dialog-body,.dialog-foot{padding-left:16px;padding-right:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- 密码解锁 / 初始化 -->
+<section class="lock-page" id="lockScreen">
+  <div class="lock-card">
+    <div class="lock-icon" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <h1 id="lockTitle">Favorites</h1>
+    <p class="sub" id="lockSub">内容已加密，输入访问密码解锁查看与编辑</p>
+    <div class="field">
+      <label for="lockPwd" id="lockPwdLabel">访问密码</label>
+      <input id="lockPwd" type="password" placeholder="请输入密码" autocomplete="current-password" minlength="4">
+    </div>
+    <div class="field" id="confirmWrap" hidden>
+      <label for="lockPwd2">确认密码</label>
+      <input id="lockPwd2" type="password" placeholder="再次输入密码" autocomplete="new-password" minlength="4">
+    </div>
+    <div class="lock-error" id="lockError" role="alert"></div>
+    <button type="button" class="btn btn-primary" id="btnUnlock" style="width:100%;justify-content:center;min-height:46px">解锁进入</button>
+    <p class="lock-note" id="lockNote">数据以 AES-256-GCM 加密保存在当前浏览器，可导出加密备份迁移到其他设备。</p>
+  </div>
+</section>
+
+<!-- 主界面 -->
+<div id="appScreen" hidden>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      </div>
+      <div>
+        <h1>Favorites</h1>
+        <p id="brandSub">加密收藏 · 多设备实时同步</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="sync-pill" id="syncPill"><i></i><span id="syncText">已加密同步</span></span>
+      <button type="button" class="btn" id="btnPwd">修改密码</button>
+      <button type="button" class="btn" id="btnBackup" hidden>备份 / 恢复</button>
+      <button type="button" class="btn" id="btnCats">分类管理</button>
+      <button type="button" class="btn btn-primary" id="btnAdd">+ 新增收藏</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="hero">
+    <div class="stats">
+      <div class="stat"><strong id="statTotal">0</strong><span>条收藏</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><strong id="statCats">0</strong><span>个分类</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><strong id="statShown">0</strong><span>当前显示</span></div>
+    </div>
+    <div class="search-wrap">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" type="search" placeholder="搜索标题、分类、来源或备注…" autocomplete="off" aria-label="搜索收藏">
+      <button type="button" class="search-clear" id="searchClear" aria-label="清空搜索" hidden>×</button>
+    </div>
+  </section>
+  <nav class="tabs" id="tabs" aria-label="分类筛选"></nav>
+  <section class="grid" id="grid" aria-live="polite"></section>
+  <div class="empty" id="empty" hidden>
+    <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+    <h3 id="emptyTitle">还没有收藏</h3>
+    <p id="emptyDesc">点击右上角「新增收藏」，粘贴链接即可保存标题与封面</p>
+  </div>
+</main>
+</div>
+
+<!-- 新增 / 编辑收藏 -->
+<div class="modal" id="linkModal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="linkModalTitle">
+    <div class="dialog-head">
+      <h2 id="linkModalTitle">新增收藏</h2>
+      <button type="button" class="close-x" data-close="linkModal" aria-label="关闭">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="field">
+        <label for="fUrl">链接地址 <span class="req">*</span></label>
+        <div class="field-row">
+          <input id="fUrl" type="url" placeholder="https://www.bilibili.com/video/BV…" required>
+          <button type="button" class="btn btn-sm" id="btnParse">自动获取</button>
+        </div>
+        <div class="inline-hint">支持 B 站 BV 号链接自动填入标题、封面与 UP 主；其他网站可手动填写。</div>
+      </div>
+      <div class="field">
+        <label for="fTitle">显示标题 <span class="req">*</span></label>
+        <input id="fTitle" type="text" placeholder="给这条收藏起个标题" required maxlength="200">
+      </div>
+      <div class="field-row" style="gap:10px">
+        <div class="field" style="flex:1">
+          <label for="fCat">分类</label>
+          <select id="fCat"></select>
+        </div>
+        <div class="field" style="flex:1">
+          <label for="fSource">来源 / UP 主</label>
+          <input id="fSource" type="text" placeholder="选填" maxlength="100">
+        </div>
+      </div>
+      <div class="field">
+        <label for="fCover">视频封面图片地址</label>
+        <input id="fCover" type="text" placeholder="https://… 图片链接，留空则显示默认封面" maxlength="1000">
+        <div class="cover-preview" id="coverPreview"><img id="coverPreviewImg" alt="封面预览" width="640" height="360"></div>
+      </div>
+      <div class="field">
+        <label for="fNote">备注</label>
+        <textarea id="fNote" placeholder="选填，写下为什么收藏它…" maxlength="500"></textarea>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" data-close="linkModal">取消</button>
+      <button type="button" class="btn btn-primary" id="btnSaveLink">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 分类管理 -->
+<div class="modal" id="catModal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="catModalTitle">
+    <div class="dialog-head">
+      <h2 id="catModalTitle">分类管理</h2>
+      <button type="button" class="close-x" data-close="catModal" aria-label="关闭">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="inline-hint" style="margin:0 0 12px">分类的新增、改名与删除都会实时同步。</div>
+      <div class="cat-list" id="catList"></div>
+      <div class="cat-add">
+        <input id="newCatName" type="text" placeholder="输入新分类名称，如：学习资料" maxlength="40">
+        <button type="button" class="btn btn-primary" id="btnAddCat">添加</button>
+      </div>
+    </div>
+    <div class="dialog-foot"><button type="button" class="btn" data-close="catModal">完成</button></div>
+  </div>
+</div>
+
+<!-- 修改密码 -->
+<div class="modal" id="pwdModal" hidden>
+  <div class="dialog" style="max-width:420px" role="dialog" aria-modal="true" aria-labelledby="pwdModalTitle">
+    <div class="dialog-head">
+      <h2 id="pwdModalTitle">修改访问密码</h2>
+      <button type="button" class="close-x" data-close="pwdModal" aria-label="关闭">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="field">
+        <label for="oldPwd">当前密码</label>
+        <input id="oldPwd" type="password" autocomplete="current-password">
+      </div>
+      <div class="field">
+        <label for="newPwd">新密码（至少 4 位）</label>
+        <input id="newPwd" type="password" autocomplete="new-password" minlength="4">
+      </div>
+      <div class="inline-hint">修改后所有设备都需要使用新密码解锁，旧密码立即失效。</div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" data-close="pwdModal">取消</button>
+      <button type="button" class="btn btn-primary" id="btnSavePwd">保存新密码</button>
+    </div>
+  </div>
+</div>
+
+<!-- 备份 / 恢复（静态版） -->
+<div class="modal" id="backupModal" hidden>
+  <div class="dialog" style="max-width:440px" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+    <div class="dialog-head">
+      <h2 id="backupModalTitle">加密备份 / 恢复</h2>
+      <button type="button" class="close-x" data-close="backupModal" aria-label="关闭">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="inline-hint" style="margin:0 0 12px">静态页面数据保存在当前浏览器中。换设备时，先导出加密备份文件，再在另一台设备导入，并使用相同密码解锁。</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" class="btn btn-primary" id="btnExport">导出加密备份</button>
+        <button type="button" class="btn" id="btnImportTrigger">导入备份文件</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="dialog-foot"><button type="button" class="btn" data-close="backupModal">完成</button></div>
+  </div>
+</div>
+
+<!-- 删除确认 -->
+<div class="modal" id="confirmModal" hidden>
+  <div class="dialog" style="max-width:400px" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="dialog-head"><h2 id="confirmTitle">确认删除</h2></div>
+    <div class="dialog-body"><p class="confirm-text" id="confirmText"></p></div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" data-close="confirmModal">取消</button>
+      <button type="button" class="btn btn-danger" id="btnConfirmYes">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+  "use strict";
+  var MODE = "static"; // server = 免登录云端加密版；static = GitHub Pages 静态加密版
+  var STATIC_KEY = "collect_vault_static_v1";
+  var TOKEN_KEY = "collect_vault_token_v1";
+  var HTTPS = "https:" + "/" + "/", HTTP = "http:" + "/" + "/";
+  var PALETTE = [
+    {bg:"#eef2ff",fg:"#4338ca",dot:"#6366f1"},
+    {bg:"#ecfdf5",fg:"#047857",dot:"#10b981"},
+    {bg:"#fff7ed",fg:"#c2410c",dot:"#f97316"},
+    {bg:"#fdf2f8",fg:"#be185d",dot:"#ec4899"},
+    {bg:"#eff6ff",fg:"#1d4ed8",dot:"#3b82f6"},
+    {bg:"#f5f3ff",fg:"#6d28d9",dot:"#8b5cf6"},
+    {bg:"#fefce8",fg:"#a16207",dot:"#eab308"}
+  ];
+  var SEED = {
+    categories:[
+      {id:"c1",name:"搞笑",order:1},
+      {id:"c2",name:"实用工具",order:2},
+      {id:"c3",name:"思想工作",order:3}
+    ],
+    links:[
+      {id:"l1",title:"2025年度八大神人歌曲",url:"https://www.bilibili.com/video/BV1sbrHBMEoG?spm_id_from=333.1387.favlist.content.click",
+       cover:"https://workbuddy-space-static.codebuddy.work/image/Nd3kUvqdurg8CDxtZTE3LD.jpg",category:"搞笑",source:"UP主：王小洋-已黑化",note:"",order:1},
+      {id:"l2",title:"【苏星河】这个小众的AI产品，却是人工智能的终极形态？",url:"https://www.bilibili.com/video/BV1dqKPzNENt?spm_id_from=333.1387.favlist.content.click",
+       cover:"https://workbuddy-space-static.codebuddy.work/image/6qgsuknfkVvsRGDl4lcNXo.jpg",category:"实用工具",source:"UP主：苏星河牛通",note:"",order:2},
+      {id:"l3",title:"宝可梦【重生E19】中文主线支线完结攻略",url:"https://www.bilibili.com/video/BV1xS411P759?spm_id_from=333.1387.favlist.content.click",
+       cover:"https://workbuddy-space-static.codebuddy.work/image/cOf3xSf4RVF18I6OD2Ih54.jpg",category:"思想工作",source:"UP主：断罪君",note:"",order:3}
+    ],
+    updatedAt:0
+  };
+  var S = {
+    token:"", salt:"", verifier:"", key:null,
+    data:{categories:[],links:[],updatedAt:0},
+    activeCat:"全部", keyword:"", editingId:null, deletingId:null, deletingCat:null,
+    initialized:false, setup:false, syncTimer:null, saving:false
+  };
+  var $ = function(id){ return document.getElementById(id); };
+  var toastTimer;
+  function toast(msg, type){
+    var el = $("toast");
+    el.textContent = msg;
+    el.className = "toast" + (type ? " " + type : "");
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.hidden = true; }, 3200);
+  }
+  function setSync(busy, text){
+    $("syncPill").className = "sync-pill" + (busy ? " busy" : "");
+    $("syncText").textContent = text || (MODE === "server" ? "云端加密同步" : "本地加密保存");
+  }
+  function colorOf(name){
+    var sum = 0;
+    for (var i=0;i<name.length;i++) sum = (sum * 31 + name.charCodeAt(i)) % 997;
+    return PALETTE[sum % PALETTE.length];
+  }
+  function esc(s){ return String(s == null ? "" : s); }
+  function domainOf(url){ try { return new URL(url).hostname.replace(/^www\./, ""); } catch(e){ return ""; } }
+  function uid(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  function toHex(buf){
+    return Array.prototype.map.call(new Uint8Array(buf), function(b){
+      return b.toString(16).padStart(2, "0");
+    }).join("");
+  }
+  function fromHex(hex){
+    var out = new Uint8Array(hex.length / 2);
+    for (var i=0;i<out.length;i++) out[i] = parseInt(hex.substr(i*2,2),16);
+    return out;
+  }
+  function randomHex(n){ return toHex(crypto.getRandomValues(new Uint8Array(n))); }
+
+  // Web Crypto: PBKDF2 派生密钥 + 验证器 + AES-256-GCM 加解密
+  async function deriveMaterial(password, saltHex){
+    var enc = new TextEncoder();
+    var baseKey = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+    var bits = await crypto.subtle.deriveBits({
+      name:"PBKDF2", salt:fromHex(saltHex), iterations:180000, hash:"SHA-256"
+    }, baseKey, 256);
+    var verifierBuf = await crypto.subtle.digest("SHA-256", bits);
+    var aesKey = await crypto.subtle.importKey("raw", bits, {name:"AES-GCM"}, false, ["encrypt","decrypt"]);
+    return { aesKey:aesKey, verifier:toHex(verifierBuf) };
+  }
+  async function encryptJSON(key, obj){
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var plain = new TextEncoder().encode(JSON.stringify(obj));
+    var out = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, key, plain));
+    return {
+      iv:toHex(iv),
+      authTag:toHex(out.slice(out.length - 16)),
+      ciphertext:toHex(out.slice(0, out.length - 16))
+    };
+  }
+  async function decryptJSON(key, enc){
+    var ct = fromHex(enc.ciphertext + enc.authTag);
+    var buf = await crypto.subtle.decrypt({name:"AES-GCM", iv:fromHex(enc.iv)}, key, ct);
+    return JSON.parse(new TextDecoder().decode(buf));
+  }
+  function normalize(data){
+    return {
+      categories: Array.isArray(data && data.categories) ? data.categories : [],
+      links: Array.isArray(data && data.links) ? data.links : [],
+      updatedAt: (data && data.updatedAt) || Date.now()
+    };
+  }
+  function staticVault(){ return JSON.parse(localStorage.getItem(STATIC_KEY) || "null"); }
+  function saveStaticVault(v){ localStorage.setItem(STATIC_KEY, JSON.stringify(v)); }
+
+  async function api(path, method, body, auth){
+    var headers = {"Content-Type":"application/json"};
+    if (auth && S.token) {
+      headers["X-Vault-Token"] = S.token;
+      headers["Authorization"] = "Bearer " + S.token;
+    }
+    var resp = await fetch(path, {
+      method:method || "GET",
+      headers:headers,
+      body:body ? JSON.stringify(body) : undefined,
+      cache:"no-store"
+    });
+    var data = await resp.json().catch(function(){ return {}; });
+    if (!resp.ok) throw new Error(data.error || ("请求失败 " + resp.status));
+    return data;
+  }
+
+  function showLock(setup, err){
+    S.setup = !!setup;
+    $("lockScreen").hidden = false;
+    $("appScreen").hidden = true;
+    $("confirmWrap").hidden = !setup;
+    $("lockTitle").textContent = setup ? "设置访问密码" : "Favorites · 已加密";
+    $("lockSub").textContent = setup
+      ? "首次使用，请设置密码保护你的收藏内容"
+      : "内容已加密，输入访问密码解锁查看与编辑";
+    $("lockPwdLabel").textContent = setup ? "设置密码（至少 4 位）" : "访问密码";
+    $("btnUnlock").textContent = setup ? "创建加密收藏夹" : "解锁进入";
+    $("lockError").textContent = err || "";
+    $("lockPwd").value = ""; $("lockPwd2").value = "";
+    setTimeout(function(){ $("lockPwd").focus(); }, 30);
+  }
+  function showApp(data){
+    S.data = normalize(data);
+    $("lockScreen").hidden = true;
+    $("appScreen").hidden = false;
+    render();
+    if (MODE === "server"){
+      $("brandSub").textContent = "AES-256 端到端加密 · 多设备实时同步";
+      setSync(false, "云端加密同步");
+      startPolling();
+    } else {
+      $("brandSub").textContent = "AES-256 加密 · 静态页面本地存储";
+      $("btnBackup").hidden = false;
+      setSync(false, "本地加密保存");
+    }
+  }
+
+  async function handleUnlock(){
+    var pwd = $("lockPwd").value;
+    var btn = $("btnUnlock");
+    $("lockError").textContent = "";
+    if (pwd.length < 4){ $("lockError").textContent = "密码至少需要 4 位"; return; }
+    if (S.setup && pwd !== $("lockPwd2").value){ $("lockError").textContent = "两次输入的密码不一致"; return; }
+    if (!window.isSecureContext || !crypto || !crypto.subtle){
+      $("lockError").textContent = "加密功能需要 HTTPS 环境，请通过 https 链接访问"; return;
+    }
+    btn.disabled = true; btn.textContent = S.setup ? "加密中…" : "解锁中…";
+    try {
+      var salt, material, enc;
+      if (S.setup){
+        salt = randomHex(16);
+        material = await deriveMaterial(pwd, salt);
+        enc = await encryptJSON(material.aesKey, SEED);
+        if (MODE === "server"){
+          var init = await api("/api/init", "POST", {salt:salt, verifier:material.verifier, enc:enc});
+          S.token = init.token;
+          try { sessionStorage.setItem(TOKEN_KEY, S.token); } catch(e){}
+          S.salt = salt; S.verifier = material.verifier; S.key = material.aesKey;
+          showApp(SEED);
+        } else {
+          saveStaticVault({version:2, salt:salt, verifier:material.verifier, enc:enc, updatedAt:Date.now()});
+          S.salt = salt; S.verifier = material.verifier; S.key = material.aesKey;
+          showApp(SEED);
+        }
+        toast("已创建加密收藏夹，初始内容已载入");
+      } else {
+        if (MODE === "server"){
+          var info = await api("/api/salt");
+          salt = info.salt;
+          material = await deriveMaterial(pwd, salt);
+          var res = await api("/api/unlock", "POST", {verifier:material.verifier});
+          S.token = res.token;
+          try { sessionStorage.setItem(TOKEN_KEY, S.token); } catch(e){}
+          var remote = await api("/api/data", "GET", null, true);
+          enc = remote.enc;
+          S.salt = salt; S.verifier = material.verifier; S.key = material.aesKey;
+          showApp(await decryptJSON(S.key, enc));
+        } else {
+          var v = staticVault();
+          if (!v){ showLock(true); return; }
+          salt = v.salt;
+          material = await deriveMaterial(pwd, salt);
+          if (material.verifier !== v.verifier) throw new Error("密码不正确");
+          S.salt = salt; S.verifier = material.verifier; S.key = material.aesKey;
+          showApp(await decryptJSON(S.key, v.enc));
+        }
+      }
+    } catch (e) {
+      $("lockError").textContent = e.message || "操作失败，请重试";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = S.setup ? "创建加密收藏夹" : "解锁进入";
+    }
+  }
+  $("btnUnlock").addEventListener("click", handleUnlock);
+  $("lockPwd").addEventListener("keydown", function(e){ if (e.key === "Enter") handleUnlock(); });
+  $("lockPwd2").addEventListener("keydown", function(e){ if (e.key === "Enter") handleUnlock(); });
+
+  async function persist(){
+    if (S.saving) return;
+    S.saving = true;
+    setSync(true, "加密保存中…");
+    try {
+      var enc = await encryptJSON(S.key, S.data);
+      if (MODE === "server"){
+        var res = await api("/api/data", "PUT", {enc:enc}, true);
+        S.data.updatedAt = res.updatedAt;
+      } else {
+        S.data.updatedAt = Date.now();
+        saveStaticVault({version:2, salt:S.salt, verifier:S.verifier, enc:enc, updatedAt:S.data.updatedAt});
+      }
+      setSync(false);
+    } catch (e) {
+      console.error(e);
+      setSync(true, "保存失败");
+      toast("保存失败：" + (e.message || "请重试"), "err");
+    } finally { S.saving = false; }
+  }
+
+  function anyModalOpen(){
+    return ["linkModal","catModal","pwdModal","backupModal","confirmModal"]
+      .some(function(id){ return !$(id).hidden; });
+  }
+  function startPolling(){
+    if (S.syncTimer) clearInterval(S.syncTimer);
+    S.syncTimer = setInterval(async function(){
+      if (MODE !== "server" || !S.token || S.saving || anyModalOpen()) return;
+      try {
+        var remote = await api("/api/data", "GET", null, true);
+        if (remote.updatedAt !== S.data.updatedAt){
+          S.data = normalize(await decryptJSON(S.key, remote.enc));
+          render();
+          toast("已同步其他设备的最新更改");
+        }
+      } catch (e){ /* 静默重试 */ }
+    }, 4000);
+  }
+
+  function sortedCats(){
+    return S.data.categories.slice().sort(function(a,b){
+      var sa=Number(a.order)||0, sb=Number(b.order)||0;
+      return sa!==sb ? sa-sb : esc(a.name).localeCompare(esc(b.name),"zh-CN");
+    });
+  }
+  function sortedLinks(){
+    return S.data.links.slice().sort(function(a,b){
+      var sa=Number(a.order)||0, sb=Number(b.order)||0;
+      return sa!==sb ? sa-sb : esc(a.id).localeCompare(esc(b.id));
+    });
+  }
+  function render(){
+    var cats = sortedCats(), links = sortedLinks();
+    var names = cats.map(function(c){ return esc(c.name); }).filter(Boolean);
+    var allCats = ["全部"].concat(names);
+    links.forEach(function(l){ var c = esc(l.category) || "未分类"; if (allCats.indexOf(c)===-1) allCats.push(c); });
+    if (S.activeCat !== "全部" && allCats.indexOf(S.activeCat) === -1) S.activeCat = "全部";
+    $("statTotal").textContent = String(links.length);
+    $("statCats").textContent = String(cats.length);
+
+    var tabs = $("tabs"); tabs.innerHTML = "";
+    allCats.forEach(function(name){
+      var count = name === "全部" ? links.length : links.filter(function(l){ return (esc(l.category)||"未分类") === name; }).length;
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "tab" + (S.activeCat === name ? " active" : "");
+      var dot = document.createElement("span");
+      dot.style.cssText = "width:8px;height:8px;border-radius:50%;background:" + (S.activeCat===name ? "#fff" : colorOf(name).dot);
+      var label = document.createElement("span"); label.textContent = name;
+      var cnt = document.createElement("span"); cnt.className = "count"; cnt.textContent = String(count);
+      btn.appendChild(dot); btn.appendChild(label); btn.appendChild(cnt);
+      btn.addEventListener("click", function(){ S.activeCat = name; render(); });
+      tabs.appendChild(btn);
+    });
+
+    var kw = S.keyword.trim().toLowerCase();
+    var shown = links.filter(function(l){
+      if (S.activeCat !== "全部" && (esc(l.category)||"未分类") !== S.activeCat) return false;
+      if (!kw) return true;
+      return [l.title,l.category,l.source,l.note,l.url].some(function(v){ return esc(v).toLowerCase().indexOf(kw)!==-1; });
+    });
+    $("statShown").textContent = String(shown.length);
+
+    var grid = $("grid"); grid.innerHTML = "";
+    shown.forEach(function(row){
+      var title = esc(row.title) || "未命名收藏";
+      var url = esc(row.url), cover = esc(row.cover);
+      var cat = esc(row.category) || "未分类", source = esc(row.source), note = esc(row.note);
+      var c = colorOf(cat);
+      var card = document.createElement("article"); card.className = "card";
+      var coverA = document.createElement("a");
+      coverA.className = "cover" + (cover ? "" : " noimg");
+      coverA.href = url; coverA.target = "_blank"; coverA.rel = "noopener noreferrer";
+      if (cover){
+        var img = document.createElement("img");
+        img.src = cover; img.alt = title; img.loading = "lazy";
+        img.onerror = function(){ coverA.classList.add("noimg"); };
+        coverA.appendChild(img);
+      }
+      var badge = document.createElement("span");
+      badge.className = "badge"; badge.style.background = c.bg; badge.style.color = c.fg; badge.textContent = cat;
+      coverA.appendChild(badge);
+      var hint = document.createElement("span"); hint.className = "play-hint";
+      hint.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+      coverA.appendChild(hint); card.appendChild(coverA);
+
+      var body = document.createElement("div"); body.className = "card-body";
+      var h3 = document.createElement("h3"); h3.className = "card-title";
+      var a = document.createElement("a");
+      a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = title;
+      h3.appendChild(a); body.appendChild(h3);
+      var meta = document.createElement("div"); meta.className = "card-meta";
+      var metaText = source || domainOf(url);
+      meta.textContent = metaText ? "◈ " + metaText : "";
+      if (!metaText) meta.hidden = true;
+      body.appendChild(meta);
+      if (note){
+        var p = document.createElement("div"); p.className = "card-note"; p.textContent = note;
+        body.appendChild(p);
+      }
+      card.appendChild(body);
+
+      var foot = document.createElement("div"); foot.className = "card-foot";
+      var open = document.createElement("a");
+      open.className = "btn btn-sm open"; open.href = url; open.target = "_blank";
+      open.rel = "noopener noreferrer"; open.textContent = "打开链接 ↗";
+      var edit = document.createElement("button");
+      edit.type = "button"; edit.className = "icon-btn"; edit.title = "编辑";
+      edit.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+      edit.addEventListener("click", function(){ openLinkModal(row); });
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "icon-btn del"; del.title = "删除";
+      del.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
+      del.addEventListener("click", function(){ askDeleteLink(row); });
+      foot.appendChild(open); foot.appendChild(edit); foot.appendChild(del);
+      card.appendChild(foot); grid.appendChild(card);
+    });
+
+    var empty = $("empty");
+    if (!shown.length){
+      empty.hidden = false;
+      if (!links.length){
+        $("emptyTitle").textContent = "还没有收藏";
+        $("emptyDesc").textContent = "点击右上角「新增收藏」，粘贴链接即可保存标题与封面";
+      } else if (S.keyword.trim()){
+        $("emptyTitle").textContent = "没有匹配的收藏";
+        $("emptyDesc").textContent = "换个关键词，或清空搜索框再试试";
+      } else {
+        $("emptyTitle").textContent = "这个分类下还没有内容";
+        $("emptyDesc").textContent = "点击「新增收藏」把好内容加进来吧";
+      }
+    } else empty.hidden = true;
+  }
+
+  function openModal(id){ $(id).hidden = false; }
+  function closeModal(id){ $(id).hidden = true; }
+  document.querySelectorAll("[data-close]").forEach(function(btn){
+    btn.addEventListener("click", function(){ closeModal(btn.getAttribute("data-close")); });
+  });
+  document.querySelectorAll(".modal").forEach(function(m){
+    m.addEventListener("click", function(e){ if (e.target === m) closeModal(m.id); });
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape") document.querySelectorAll(".modal").forEach(function(m){ closeModal(m.id); });
+  });
+
+  function fillCatSelect(selected){
+    var sel = $("fCat"); sel.innerHTML = "";
+    ["未分类"].concat(sortedCats().map(function(c){ return esc(c.name); }).filter(Boolean))
+      .forEach(function(name){
+        var opt = document.createElement("option");
+        opt.value = name; opt.textContent = name;
+        if (name === selected) opt.selected = true;
+        sel.appendChild(opt);
+      });
+  }
+  function showCoverPreview(url){
+    var box = $("coverPreview");
+    if (url && (url.indexOf(HTTPS)===0 || url.indexOf(HTTP)===0)){
+      $("coverPreviewImg").src = url; box.classList.add("show");
+    } else { $("coverPreviewImg").removeAttribute("src"); box.classList.remove("show"); }
+  }
+  function openLinkModal(row){
+    S.editingId = row ? row.id : null;
+    $("linkModalTitle").textContent = row ? "编辑收藏" : "新增收藏";
+    fillCatSelect(row ? (esc(row.category)||"未分类") : (S.activeCat !== "全部" ? S.activeCat : "未分类"));
+    $("fUrl").value = row ? esc(row.url) : "";
+    $("fTitle").value = row ? esc(row.title) : "";
+    $("fSource").value = row ? esc(row.source) : "";
+    $("fCover").value = row ? esc(row.cover) : "";
+    $("fNote").value = row ? esc(row.note) : "";
+    showCoverPreview($("fCover").value.trim());
+    openModal("linkModal");
+    setTimeout(function(){ $("fUrl").focus(); }, 30);
+  }
+  $("fCover").addEventListener("input", function(){ showCoverPreview($("fCover").value.trim()); });
+
+  $("btnParse").addEventListener("click", async function(){
+    var m = $("fUrl").value.trim().match(/BV[0-9A-Za-z]{10}/);
+    if (!m){ toast("请粘贴包含 BV 号的 B 站视频链接，其他网站请手动填写标题与封面", "warn"); return; }
+    var btn = $("btnParse"); btn.disabled = true; btn.textContent = "获取中…";
+    try {
+      var resp = await fetch(HTTPS + "api.bilibili.com/x/web-interface/view?bvid=" + encodeURIComponent(m[0]));
+      var res = await resp.json();
+      if (!res || res.code !== 0 || !res.data) throw new Error((res && res.message) || "接口未返回数据");
+      var d = res.data;
+      if (d.title) $("fTitle").value = d.title;
+      if (d.pic) $("fCover").value = String(d.pic).replace(/^http:/i, "https:");
+      if (d.owner && d.owner.name) $("fSource").value = "UP主：" + d.owner.name;
+      showCoverPreview($("fCover").value.trim());
+      toast("已自动填入标题与封面，可自行修改");
+    } catch (e){
+      toast("自动获取失败（" + (e.message || "网络受限") + "），请手动填写标题与封面", "warn");
+    } finally { btn.disabled = false; btn.textContent = "自动获取"; }
+  });
+
+  $("btnSaveLink").addEventListener("click", async function(){
+    var url = $("fUrl").value.trim(), title = $("fTitle").value.trim();
+    if (!url){ toast("请填写链接地址", "warn"); $("fUrl").focus(); return; }
+    if (url.indexOf(HTTP) !== 0 && url.indexOf(HTTPS) !== 0){ toast("链接需以 http 或 https 协议开头", "warn"); $("fUrl").focus(); return; }
+    if (!title){ toast("请填写显示标题", "warn"); $("fTitle").focus(); return; }
+    var old = S.editingId ? S.data.links.filter(function(l){ return l.id === S.editingId; })[0] : null;
+    var item = {
+      id: old ? old.id : uid("l"),
+      title: title,
+      url: url,
+      cover: $("fCover").value.trim(),
+      category: $("fCat").value || "未分类",
+      source: $("fSource").value.trim(),
+      note: $("fNote").value.trim(),
+      order: old ? (Number(old.order) || 1) : (S.data.links.length + 1)
+    };
+    if (old){ S.data.links = S.data.links.map(function(l){ return l.id === old.id ? item : l; }); }
+    else { S.data.links.push(item); }
+    closeModal("linkModal");
+    render();
+    await persist();
+    toast(old ? "已保存修改" : "已添加到收藏夹");
+  });
+  $("btnAdd").addEventListener("click", function(){ openLinkModal(null); });
+  $("search").addEventListener("input", function(){
+    S.keyword = this.value;
+    $("searchClear").hidden = !this.value;
+    render();
+  });
+  $("searchClear").addEventListener("click", function(){
+    $("search").value = ""; S.keyword = ""; this.hidden = true; render();
+  });
+
+  function askDeleteLink(row){
+    S.deletingId = row.id;
+    $("confirmTitle").textContent = "删除这条收藏？";
+    $("confirmText").textContent = "「" + (row.title || "未命名收藏") + "」将从收藏夹中移除，此操作会同步到所有设备。";
+    openModal("confirmModal");
+  }
+  $("btnConfirmYes").addEventListener("click", async function(){
+    if (S.deletingId){
+      var id = S.deletingId; S.deletingId = null;
+      S.data.links = S.data.links.filter(function(l){ return l.id !== id; });
+      closeModal("confirmModal"); render(); await persist(); toast("已删除");
+    } else if (S.deletingCat){
+      var cat = S.deletingCat; S.deletingCat = null;
+      S.data.categories = S.data.categories.filter(function(c){ return c.id !== cat.id; });
+      var moved = 0;
+      S.data.links.forEach(function(l){ if ((l.category || "未分类") === cat.name){ l.category = "未分类"; moved++; } });
+      closeModal("confirmModal"); renderCatList(); render(); await persist();
+      toast("分类已删除" + (moved ? "，" + moved + " 条收藏已移至「未分类」" : ""));
+    }
+  });
+
+  function renderCatList(){
+    var list = $("catList"); list.innerHTML = "";
+    sortedCats().forEach(function(cat, idx){
+      var c = colorOf(cat.name);
+      var count = S.data.links.filter(function(l){ return (l.category || "未分类") === cat.name; }).length;
+      var row = document.createElement("div"); row.className = "cat-row";
+      var dot = document.createElement("span"); dot.className = "cat-dot"; dot.style.background = c.dot;
+      var input = document.createElement("input");
+      input.type = "text"; input.value = cat.name; input.maxLength = 40; input.setAttribute("aria-label","分类名称");
+      var cnt = document.createElement("span"); cnt.className = "cat-count"; cnt.textContent = count + " 条";
+      var save = document.createElement("button");
+      save.type = "button"; save.className = "btn btn-sm"; save.textContent = "改名"; save.disabled = true;
+      input.addEventListener("input", function(){ save.disabled = input.value.trim() === cat.name || !input.value.trim(); });
+      save.addEventListener("click", async function(){
+        var nextName = input.value.trim(); if (!nextName || nextName === cat.name) return;
+        var oldName = cat.name;
+        S.data.categories = S.data.categories.map(function(c){
+          return c.id === cat.id ? Object.assign({}, c, {name:nextName, order:Number(c.order)||(idx+1)}) : c;
+        });
+        S.data.links.forEach(function(l){ if ((l.category || "未分类") === oldName) l.category = nextName; });
+        render(); renderCatList(); await persist(); toast("分类已重命名");
+      });
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "btn btn-sm btn-danger"; del.textContent = "删除";
+      del.addEventListener("click", function(){
+        S.deletingId = null; S.deletingCat = cat;
+        $("confirmTitle").textContent = "删除分类「" + cat.name + "」？";
+        $("confirmText").textContent = count
+          ? "该分类下有 " + count + " 条收藏。删除分类后，这些收藏会保留并移至「未分类」。"
+          : "该分类下暂无收藏，删除后所有设备同步生效。";
+        openModal("confirmModal");
+      });
+      row.appendChild(dot); row.appendChild(input); row.appendChild(cnt);
+      row.appendChild(save); row.appendChild(del); list.appendChild(row);
+    });
+    if (!sortedCats().length){
+      var tip = document.createElement("div"); tip.className = "inline-hint";
+      tip.textContent = "还没有分类，在下方添加第一个吧"; list.appendChild(tip);
+    }
+  }
+  $("btnCats").addEventListener("click", function(){ renderCatList(); openModal("catModal"); });
+  $("btnAddCat").addEventListener("click", async function(){
+    var name = $("newCatName").value.trim();
+    if (!name){ toast("请输入分类名称", "warn"); return; }
+    if (sortedCats().some(function(c){ return c.name === name; })){ toast("这个分类已存在", "warn"); return; }
+    S.data.categories.push({id:uid("c"), name:name, order:S.data.categories.length + 1});
+    $("newCatName").value = "";
+    render(); renderCatList(); await persist(); toast("已添加分类「" + name + "」");
+  });
+  $("newCatName").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btnAddCat").click(); });
+
+  $("btnPwd").addEventListener("click", function(){
+    $("oldPwd").value = ""; $("newPwd").value = ""; openModal("pwdModal");
+  });
+  $("btnSavePwd").addEventListener("click", async function(){
+    var oldPwd = $("oldPwd").value, newPwd = $("newPwd").value;
+    if (newPwd.length < 4){ toast("新密码至少 4 位", "warn"); return; }
+    var btn = $("btnSavePwd"); btn.disabled = true; btn.textContent = "处理中…";
+    try {
+      var check = await deriveMaterial(oldPwd, S.salt);
+      if (check.verifier !== S.verifier) throw new Error("当前密码不正确");
+      var newSalt = randomHex(16);
+      var material = await deriveMaterial(newPwd, newSalt);
+      var enc = await encryptJSON(S.key, S.data);
+      if (MODE === "server"){
+        var res = await api("/api/change-password", "POST", {salt:newSalt, verifier:material.verifier, enc:enc}, true);
+        S.token = res.token;
+        try { sessionStorage.setItem(TOKEN_KEY, S.token); } catch(e){}
+      } else {
+        saveStaticVault({version:2, salt:newSalt, verifier:material.verifier, enc:enc, updatedAt:Date.now()});
+      }
+      S.salt = newSalt; S.verifier = material.verifier;
+      closeModal("pwdModal");
+      toast("密码已修改，请记住新密码");
+    } catch (e){ toast(e.message || "修改失败", "err"); }
+    finally { btn.disabled = false; btn.textContent = "保存新密码"; }
+  });
+
+  $("btnBackup").addEventListener("click", function(){ openModal("backupModal"); });
+  $("btnExport").addEventListener("click", function(){
+    var v = staticVault();
+    if (!v){ toast("暂无可导出的备份", "warn"); return; }
+    var blob = new Blob([JSON.stringify(v, null, 2)], {type:"application/json"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "collect-vault-backup-" + new Date().toISOString().slice(0,10) + ".json";
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+    toast("已导出加密备份文件（请用原密码解锁）");
+  });
+  $("btnImportTrigger").addEventListener("click", function(){ $("importFile").click(); });
+  $("importFile").addEventListener("change", async function(){
+    var file = this.files && this.files[0];
+    if (!file) return;
+    try {
+      var v = JSON.parse(await file.text());
+      if (!v || !/^[0-9a-f]{32}$/i.test(v.salt || "") || !/^[0-9a-f]{64}$/i.test(v.verifier || "")
+          || !v.enc || !v.enc.iv || !v.enc.authTag || !v.enc.ciphertext) throw new Error("备份文件格式不正确");
+      saveStaticVault(v);
+      closeModal("backupModal");
+      S.token = ""; S.key = null;
+      try { sessionStorage.removeItem(TOKEN_KEY); } catch(e){}
+      showLock(false);
+      toast("备份已导入，请输入原密码解锁");
+    } catch (e){ toast("导入失败：" + (e.message || "文件格式错误"), "err"); }
+    this.value = "";
+  });
+
+  // 启动
+  async function boot(){
+    try { S.token = sessionStorage.getItem(TOKEN_KEY) || ""; } catch(e){ S.token = ""; }
+    if (MODE === "server"){
+      try {
+        var st = await api("/api/status");
+        S.initialized = !!st.initialized;
+        showLock(!S.initialized);
+      } catch (e){ showLock(false, "无法连接服务，请稍后重试"); }
+    } else {
+      showLock(!staticVault());
+    }
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
